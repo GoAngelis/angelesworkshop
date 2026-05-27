@@ -1,0 +1,414 @@
+/* src/components/Header/Header.module.css */
+
+.header {
+  height: 70px;
+  background-color: #4a0304; /* Το ακριβές Βαθύ Βυζαντινό Πορφυρό */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 40px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  border-bottom: 1px solid rgba(155, 132, 79, 0.25); /* Χρυσό border */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+.brandText {
+  color: #9b844f; /* Χρυσό Angeles Workshop */
+  font-size: 0.85rem;
+  letter-spacing: 1.5px;
+  font-weight: bold;
+}
+
+.toolsGroup {
+  display: flex;
+  gap: 25px;
+  align-items: center;
+}
+
+.iconBtn {
+  background: none;
+  border: none;
+  color: #9b844f;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s ease;
+}
+
+.iconBtn:hover {
+  color: #fff;
+}
+
+.cartBadge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background-color: #262626; /* Ανθρακί φόντο στο badge */
+  color: #9b844f;
+  font-size: 0.65rem;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  border: 1px solid #9b844f;
+}
+
+/* --- SEARCH & AJAX SUGGESTIONS --- */
+.searchContainer {
+  position: relative;
+  width: 280px;
+}
+
+.searchWrapper {
+  display: flex;
+  width: 100%;
+  height: 38px;
+  border: 1px solid rgba(155, 132, 79, 0.4);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: border-color 0.3s ease;
+}
+
+.searchWrapper:focus-within {
+  border-color: #9b844f;
+}
+
+.searchInput {
+  flex: 1;
+  border: none;
+  padding: 0 15px;
+  background: rgba(158, 158, 158, 0.06); /* Πολύ ελαφρύ transparent white μέσα στο πορφυρό */
+  outline: none;
+  color: #fff;
+  font-family: inherit;
+  width: 100%;
+}
+
+.searchInput::placeholder {
+  color: rgba(155, 132, 79, 0.6);
+}
+
+.searchButton {
+  width: 45px;
+  background: rgba(155, 132, 79, 0.2);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.searchButton:hover {
+  background: rgba(155, 132, 79, 0.35);
+}
+
+.suggestionsDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #262626; /* Ανθρακί */
+  border: 1px solid rgba(155, 132, 79, 0.2);
+  border-top: none;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  z-index: 1001;
+  border-radius: 0 0 8px 8px;
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.suggestionItem {
+  display: flex;
+  align-items: center;
+  padding: 12px 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  color: #eee;
+  transition: background 0.2s ease;
+}
+
+.suggestionItem:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.suggestThumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-right: 12px;
+  border: 1px solid #444;
+}
+
+.suggestInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.suggestName {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #fff;
+}
+
+.suggestPrice {
+  font-size: 0.75rem;
+  color: #9b844f;
+  font-weight: bold;
+  margin-top: 2px;
+}
+
+.viewAllBtn {
+  width: 100%;
+  padding: 12px;
+  background: #1c1c1c;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 0.75rem;
+  color: #9b844f;
+  text-align: center;
+  border-top: 1px solid rgba(155, 132, 79, 0.15);
+  transition: background 0.2s;
+}
+
+.viewAllBtn:hover {
+  background: #4a0304;
+  color: #fff;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+  color: #9b844f;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.noSuggest {
+  padding: 15px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+/* --- CART DRAWER --- */
+.cartDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 400px;
+  height: 100vh;
+  background: #262626; /* Ανθρακί */
+  z-index: 9999;
+  box-shadow: -8px 0 30px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 1px solid rgba(155, 132, 79, 0.15);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+.cartActive {
+  transform: translateX(0);
+}
+
+.cartHeader {
+  padding: 20px 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(155, 132, 79, 0.15);
+}
+
+.cartHeader h3 {
+  font-size: 1.1rem;
+  color: #9b844f;
+  margin: 0;
+  letter-spacing: 1px;
+  font-family: inherit !important;
+}
+
+.cartBody {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: #1c1c1c;
+}
+
+.cartItemsList {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.cartItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  position: relative;
+}
+
+.cartThumb {
+  width: 65px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #262626;
+  border: 1px solid #444;
+}
+
+.cartInfo {
+  flex: 1;
+  padding-right: 25px;
+}
+
+.cartInfo h4 {
+  font-size: 0.9rem;
+  margin: 0 0 4px 0;
+  color: #fff;
+  line-height: 1.3;
+  font-weight: 500;
+  font-family: inherit !important;
+}
+
+.removeBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.removeBtn:hover {
+  color: #4a0304;
+}
+
+/* --- EMPTY CART & FOOTER --- */
+.emptyCart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  gap: 15px;
+}
+
+.cartFooter {
+  padding: 25px;
+  border-top: 1px solid rgba(155, 132, 79, 0.15);
+  background: #262626;
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: #9b844f;
+}
+
+.checkoutBtn {
+  width: 100%;
+  background-color: #4a0304; /* Πορφυρό */
+  color: #9b844f; /* Χρυσά γράμματα */
+  border: 1px solid #9b844f;
+  padding: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s;
+  border-radius: 4px;
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.checkoutBtn:hover {
+  background-color: #2b0102;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #9b844f;
+  display: flex;
+  align-items: center;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 9998;
+}
+
+@media (max-width: 1024px) {
+  .header { display: none; }
+}
+
+.qtyRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.quantityControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #262626;
+  border: 1px solid #444;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.qtyBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  color: #9b844f;
+  padding: 2px;
+}
+
+.qtyNumber {
+  font-size: 0.9rem;
+  font-weight: bold;
+  min-width: 20px;
+  text-align: center;
+  color: #fff;
+}
+
+.itemPrice {
+  font-weight: bold;
+  font-size: 0.95rem;
+  color: #9b844f;
+}

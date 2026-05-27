@@ -1,0 +1,151 @@
+/* src/components/Navbar/Navbar.module.css */
+.wrapper {
+  width: var(--sidebar-width);
+  height: 100vh;
+  background-color: #262626; /* Το σκούρο ανθρακί του Angeles Workshop */
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 25px rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  overflow-y: auto;
+  border-right: 1px solid rgba(155, 132, 79, 0.15); /* Διακριτικό border με το νέο χρυσό */
+}
+
+@media (max-width: 1024px) {
+  .wrapper { display: none; }
+}
+
+.logoContainer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px 25px 20px; /* Μικρή προσαρμογή στα paddings */
+}
+
+/* --- Η ΔΙΟΡΘΩΣΗ ΓΙΑ ΤΟ LOGO --- */
+.logoLink {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.logoImg {
+  width: 100%;
+  max-width: 160px;       /* Περιορίζει το πλάτος για να μην απλώνει υπερβολικά */
+  height: auto !important; /* Κρίσιμο: Αναγκάζει το ύψος να ακολουθήσει αναλογικά το πλάτος */
+  object-fit: contain;     /* Εξασφαλίζει ότι η εικόνα δεν θα παραμορφωθεί ποτέ */
+  display: block;
+}
+
+.tagline {
+  margin-top: 18px;
+  font-family: 'GFSNiceforoCustom', serif;
+  font-size: 0.72rem;
+  font-weight: bold;
+  color: #9b844f; /* Το αυθεντικό παλιό χρυσό */
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.menu { padding: 10px 25px 40px 25px; }
+
+.menuItem {
+  border-bottom: 1px solid rgba(155, 132, 79, 0.1);
+}
+
+.menuHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.linkText {
+  flex-grow: 1;
+  padding: 18px 0;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #9b844f; /* Το αυθεντικό παλιό χρυσό */
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.linkText:hover {
+  color: #fff;
+  transform: translateX(4px);
+}
+
+.toggleBtn, .arrowBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 10px;
+  font-size: 1.1rem;
+  color: #9b844f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* SUBMENU */
+.submenu {
+  display: flex;
+  flex-direction: column;
+  padding-left: 10px;
+  padding-bottom: 15px;
+}
+
+.subItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.subHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.subLink {
+  padding: 8px 0;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #9b844f;
+  text-decoration: none;
+  opacity: 0.85;
+  transition: all 0.2s;
+}
+
+.subLink:hover {
+  opacity: 1;
+  color: #fff;
+}
+
+/* DEEP MENU */
+.deepMenu {
+  display: flex;
+  flex-direction: column;
+  padding-left: 15px;
+  margin: 5px 0 10px 5px;
+  border-left: 1px solid rgba(155, 132, 79, 0.25);
+}
+
+.deepLink {
+  padding: 5px 0;
+  font-size: 0.78rem;
+  color: #9b844f;
+  text-decoration: none;
+  opacity: 0.7;
+}
+
+.deepLink:hover {
+  opacity: 1;
+  color: #fff;
+}

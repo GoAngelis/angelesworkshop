@@ -1,0 +1,54 @@
+/* src/components/AuthModal/AuthModal.module.css */
+.overlay {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(5px);
+  z-index: 9999; display: flex; align-items: center; justify-content: center;
+}
+
+.modal {
+  background: #262626; border: 1px solid rgba(155, 132, 79, 0.3);
+  padding: 40px; width: 90%; max-width: 550px; border-radius: 6px;
+  position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+}
+
+.closeBtn {
+  position: absolute; top: 15px; right: 15px;
+  background: none; border: none; color: #9b844f; cursor: pointer;
+}
+
+.modal h2 {
+  color: #9b844f; font-family: 'GFSNiceforoCustom', serif;
+  font-size: 1.4rem; text-align: center; margin-bottom: 25px; letter-spacing: 1px;
+}
+
+.form { display: flex; flex-direction: column; gap: 15px; }
+
+.gridForm {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+@media (max-width: 500px) {
+  .gridForm { grid-template-columns: 1fr; }
+}
+
+.form input, .form select {
+  background: #1c1c1c; border: 1px solid #444; color: #fff;
+  padding: 12px 15px; font-size: 0.9rem; border-radius: 4px; outline: none;
+}
+.form input:focus, .form select:focus { border-color: #9b844f; }
+
+.submitBtn {
+  background: #4a0304; color: #9b844f; border: 1px solid #9b844f;
+  padding: 14px; font-weight: bold; cursor: pointer; border-radius: 4px;
+  text-transform: uppercase; letter-spacing: 1px; margin-top: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.submitBtn:hover { background: #2b0102; }
+
+.switchView { text-align: center; margin-top: 20px; font-size: 0.85rem; color: #aaa; }
+.switchView span { color: #9b844f; cursor: pointer; font-weight: bold; text-decoration: underline; margin-left: 5px; }
+
+.alert { padding: 12px; border-radius: 4px; font-size: 0.85rem; text-align: center; margin-bottom: 15px; }
+.success { background: rgba(41, 64, 56, 0.4); color: #8ce6c1; border: 1px solid #294038; }
+.error { background: rgba(74, 3, 4, 0.4); color: #ff888a; border: 1px solid #4a0304; }
+.spinner { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

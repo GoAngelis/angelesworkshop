@@ -51,3 +51,12 @@ main {
 }
 
 h1, h2, h3 { font-family: 'GFSNiceforoCustom', serif; color: var(--deep-green); }
+
+/* ΠΡΟΣΘΗΚΗ ΓΙΑ ΠΡΟΣΤΑΣΙΑ ΕΙΚΟΝΩΝ */
+.no-copy-image {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}

@@ -83,6 +83,7 @@ export default function ProductPage({ initialProduct }: { initialProduct: any })
       <div className={styles.contentWrapper}>
         <section className={styles.imageSection}>
           <div className={styles.mainImageWrapper}>
+           
             {activeImg ? (
               <img src={activeImg} alt={product?.title} className={styles.mainImage} />
             ) : (

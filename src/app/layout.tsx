@@ -6,6 +6,7 @@ import NavbarWrapper from "@/components/NavbarWrapper"; // <--- Αλλαγή ε�
 import AuthModal from "@/components/AuthModal/AuthModal";
 import { CartProvider } from "@/context/CartContext";
 import CookieBanner from "@/components/CookieBanner";
+import DisableRightClick from "@/components/DisableRightClick";
 
 export const metadata: Metadata = {
   title: {
@@ -25,6 +26,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="el">
       <body suppressHydrationWarning={true}>
+        {/* Εδώ προσθέσαμε το component για την προστασία */}
+        <DisableRightClick />
+        
         <AuthProvider> 
           <CartProvider>
             <NavbarWrapper>

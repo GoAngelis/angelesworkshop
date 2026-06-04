@@ -1,6 +1,7 @@
 import { defineConfig } from 'sanity'
 import { structureTool } from 'sanity/structure'
 import { visionTool } from '@sanity/vision'
+import { media } from 'sanity-plugin-media' // 1. Εισαγωγή
 import { schema } from './src/sanity/schemaTypes'
 import { structure } from './src/sanity/structure'
 
@@ -12,7 +13,8 @@ export default defineConfig({
   basePath: '/studio', 
   plugins: [
     structureTool({ structure }), 
-    visionTool()
+    visionTool(),
+    media() // 2. Ενεργοποίηση
   ],
   schema: {
     types: schema.types,

@@ -31,7 +31,6 @@ export default function Header({ initialCategories }: HeaderProps) {
   const router = useRouter();
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Ρύθμιση ορίου παραγγελίας
   const MIN_ORDER_AMOUNT = 50;
   const isCartValid = subtotal >= MIN_ORDER_AMOUNT;
 
@@ -45,6 +44,7 @@ export default function Header({ initialCategories }: HeaderProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // ΒΕΛΤΙΩΜΕΝΟ SEARCH EFFECT
   useEffect(() => {
     const fetchSuggestions = async () => {
       if (searchQuery.trim().length < 2) {
@@ -53,9 +53,21 @@ export default function Header({ initialCategories }: HeaderProps) {
       }
       setIsLoading(true);
       const term = searchQuery.toLowerCase();
-      const query = `*[_type == "product" && (name match $term || sku match $term || slug.current match $term)][0...5] {
-        _id, name, "slug": slug.current, "imageUrl": mainImage.asset->url, price
+      
+      // Αναζήτηση σε name, sku, slug και searchKeywords
+      const query = `*[_type == "product" && (
+        name match $term || 
+        sku match $term || 
+        slug.current match $term || 
+        searchKeywords match $term
+      )][0...5] {
+        _id, 
+        name, 
+        "slug": slug.current, 
+        "imageUrl": mainImage.asset->url, 
+        price
       }`;
+      
       try {
         const data = await client.fetch(query, { term: `*${term}*` });
         setSuggestions(data);
@@ -113,7 +125,14 @@ export default function Header({ initialCategories }: HeaderProps) {
             
             <div className={styles.searchContainer} ref={searchRef}>
               <form className={styles.searchWrapper} onSubmit={handleSearch}>
-                <input type="text" placeholder="Αναζήτηση..." className={styles.searchInput} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onFocus={() => searchQuery.length >= 2 && setShowSuggestions(true)} />
+                <input 
+                    type="text" 
+                    placeholder="Αναζήτηση..." 
+                    className={styles.searchInput} 
+                    value={searchQuery} 
+                    onChange={(e) => setSearchQuery(e.target.value)} 
+                    onFocus={() => searchQuery.length >= 2 && setShowSuggestions(true)} 
+                />
                 <button type="submit" className={styles.searchButton}>
                   {isLoading ? <Loader2 size={18} className={styles.spinner} /> : <Search size={18} color="white" />}
                 </button>
@@ -142,7 +161,7 @@ export default function Header({ initialCategories }: HeaderProps) {
         </div>
       </header>
 
-      <div className={`${styles.cartDrawer} ${isCartOpen ? styles.cartActive : ''}`}>
+       <div className={`${styles.cartDrawer} ${isCartOpen ? styles.cartActive : ''}`}>
         <div className={styles.cartHeader}>
           <h3>ΤΟ ΚΑΛΑΘΙ ΜΟΥ</h3>
           <button onClick={() => setIsCartOpen(false)} className={styles.closeBtn}><X size={24} /></button>

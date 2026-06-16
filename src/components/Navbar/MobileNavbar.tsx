@@ -41,7 +41,7 @@ export default function MobileNavbar({ initialCategories }: MobileNavbarProps) {
   const MIN_ORDER_AMOUNT = 50;
   const isCartValid = subtotal >= MIN_ORDER_AMOUNT;
 
-  // AJAX Logic για τα Suggestions
+  // AJAX Logic για τα Suggestions στο Mobile
   useEffect(() => {
     const fetchSuggestions = async () => {
       if (searchQuery.trim().length < 2) {
@@ -50,18 +50,31 @@ export default function MobileNavbar({ initialCategories }: MobileNavbarProps) {
       }
       setIsLoading(true);
       const term = searchQuery.toLowerCase();
-      const query = `*[_type == "product" && (name match $term || sku match $term || slug.current match $term)][0...4] {
-        _id, name, "slug": slug.current, "imageUrl": mainImage.asset->url, price
+      
+      // Το ίδιο βελτιωμένο query με το Header
+      const query = `*[_type == "product" && (
+        name match $term || 
+        sku match $term || 
+        slug.current match $term || 
+        searchKeywords match $term
+      )][0...4] {
+        _id, 
+        name, 
+        "slug": slug.current, 
+        "imageUrl": mainImage.asset->url, 
+        price
       }`;
+      
       try {
         const data = await client.fetch(query, { term: `*${term}*` });
         setSuggestions(data);
       } catch (err) {
-        console.error(err);
+        console.error("Mobile search error:", err);
       } finally {
         setIsLoading(false);
       }
     };
+    
     const debounce = setTimeout(fetchSuggestions, 300);
     return () => clearTimeout(debounce);
   }, [searchQuery]);

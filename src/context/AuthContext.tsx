@@ -1,92 +1,49 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect } from 'react';
+
+import { createContext, useCallback, useContext, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
+
+export interface PublicUser {
+  username: string;
+  companyName: string | null;
+  fullName: string | null;
+}
 
 interface AuthContextType {
-  isB2BUser: boolean;
-  user: any | null;
-  loading: boolean;
-  logout: () => Promise<void>;
-  checkSession: () => Promise<void>;
+  user: PublicUser | null;
   isModalOpen: boolean;
-  setIsModalOpen: (val: boolean) => void;
+  setIsModalOpen: (open: boolean) => void;
+  onLoggedIn: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<any | null>(null);
-  const [isB2BUser, setIsB2BUser] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false); 
+// Ο χρήστης έρχεται έτοιμος από τον server (layout), οπότε δεν υπάρχει
+// «αναβόσβημα» τιμών ούτε επιπλέον αίτημα σε κάθε φόρτωση.
+export function AuthProvider({ initialUser, children }: { initialUser: PublicUser | null; children: React.ReactNode }) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const router = useRouter();
 
-  // 1. Έλεγχος συνδεδεμένου χρήστη στο σωστό endpoint (/api/auth/session)
-  const checkSession = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/auth/session', { cache: 'no-store' });
-      
-      if (res.ok) {
-        const data = await res.json();
-        
-        // Ενημέρωση των states με βάση τη δομή του /api/auth/session/route.ts
-        setUser(data.user); // Παίρνει το { username: decoded.username } ή null
-        setIsB2BUser(data.isB2BUser || false); // Παίρνει το true/false του έγκρισης
-      } else {
-        setUser(null);
-        setIsB2BUser(false);
-      }
-    } catch (err) {
-      console.error("Check session error:", err);
-      setUser(null);
-      setIsB2BUser(false);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const onLoggedIn = useCallback(() => {
+    setIsModalOpen(false);
+    router.refresh(); // ξαναφορτώνει τις σελίδες από τον server, τώρα με τιμές
+  }, [router]);
 
-  // 2. Λογική Αποσύνδεσης (Logout)
-  const logout = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/auth/logout', { method: 'POST' });
-      
-      if (res.ok) {
-        setUser(null);
-        setIsB2BUser(false);
-        setIsModalOpen(false);
-        window.location.href = "/"; // Redirect στην αρχική για καθαρό state παντού
-      }
-    } catch (err) {
-      console.error("Logout error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Έλεγχος με το που αρχικοποιείται το app
-  useEffect(() => {
-    checkSession();
+  const logout = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/";
   }, []);
 
   return (
-    <AuthContext.Provider value={{ 
-      isB2BUser, 
-      user, 
-      loading, 
-      logout, 
-      checkSession,
-      isModalOpen, 
-      setIsModalOpen 
-    }}>
+    <AuthContext.Provider value={{ user: initialUser, isModalOpen, setIsModalOpen, onLoggedIn, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  return ctx;
 }

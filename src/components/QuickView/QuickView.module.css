@@ -192,3 +192,6 @@
     border-top: 1px solid #eee;
   }
 }
+/* Φόρτωση (νέο) */
+.spinner { animation: qvspin 1s linear infinite; color: #9b844f; }
+@keyframes qvspin { to { transform: rotate(360deg); } }

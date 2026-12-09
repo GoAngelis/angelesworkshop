@@ -1,159 +1,133 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
-import { User, LogOut, ShoppingCart, Search, X, ShoppingBag, Trash2, Plus, Minus, Loader2 } from 'lucide-react';
-import styles from './Header.module.css';
-import { useCart } from '@/context/CartContext'; 
-import { client } from '@/sanity/lib/client'; 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext'; 
 
-interface Category {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  subcategories?: Category[];
-}
+import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { User, LogOut, ShoppingCart, Search, X, ShoppingBag, Trash2, Plus, Minus, Loader2 } from "lucide-react";
+import styles from "./Header.module.css";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useAuth } from "@/context/AuthContext";
+import { useCartView } from "@/hooks/useCartView";
+import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
+import { formatPrice, formatRange } from "@/lib/format";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
-interface HeaderProps {
-  initialCategories?: Category[];
-}
-
-export default function Header({ initialCategories }: HeaderProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  
-  const { cart, subtotal, removeFromCart, updateQuantity } = useCart();
-  const { setIsModalOpen, user, logout } = useAuth(); 
+export default function Header() {
+  const t = useTranslations("Header");
+  const tc = useTranslations("Common");
+  const tCart = useTranslations("Cart");
+  const locale = useLocale();
   const router = useRouter();
-  const searchRef = useRef<HTMLDivElement>(null);
+  const isDesktop = useIsDesktop();
 
-  const MIN_ORDER_AMOUNT = 50;
-  const isCartValid = subtotal >= MIN_ORDER_AMOUNT;
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const { results, loading } = useSearchSuggestions(searchQuery);
+
+  const { setIsModalOpen, user, logout } = useAuth();
+  const cart = useCartView();
+  const isCartOpen = cart.isCartOpen && isDesktop;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setShowSuggestions(false);
-      }
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) setShowSuggestions(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ΒΕΛΤΙΩΜΕΝΟ SEARCH EFFECT
-  useEffect(() => {
-    const fetchSuggestions = async () => {
-      if (searchQuery.trim().length < 2) {
-        setSuggestions([]);
-        return;
-      }
-      setIsLoading(true);
-      const term = searchQuery.toLowerCase();
-      
-      // Αναζήτηση σε name, sku, slug και searchKeywords
-      const query = `*[_type == "product" && (
-        name match $term || 
-        sku match $term || 
-        slug.current match $term || 
-        searchKeywords match $term
-      )][0...5] {
-        _id, 
-        name, 
-        "slug": slug.current, 
-        "imageUrl": mainImage.asset->url, 
-        price
-      }`;
-      
-      try {
-        const data = await client.fetch(query, { term: `*${term}*` });
-        setSuggestions(data);
-        setShowSuggestions(true);
-      } catch (err) {
-        console.error("Suggestions error:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    const debounce = setTimeout(fetchSuggestions, 300);
-    return () => clearTimeout(debounce);
-  }, [searchQuery]);
-
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       setShowSuggestions(false);
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
-
-  useEffect(() => {
-    const handleOpen = () => { if (window.innerWidth > 1024) setIsCartOpen(true); };
-    window.addEventListener('openCartGlobal', handleOpen);
-    return () => window.removeEventListener('openCartGlobal', handleOpen);
-  }, []);
 
   return (
     <>
       <header className={styles.header}>
         <div className={styles.leftSection}>
-          <span className={styles.brandText}>ΠΑΡΑΔΟΣΙΑΚΟ ΕΡΓΑΣΤΗΡΙΟ ΑΓΙΟΓΡΑΦΙΑΣ</span>
+          <span className={styles.brandText}>{tc("brand")}</span>
         </div>
 
         <div className={styles.rightSection}>
           <div className={styles.toolsGroup}>
+            <LanguageSwitcher style={{ marginRight: 6 }} />
+
             {user ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#9b844f' }}>{user.username}</span>
-                <button className={styles.iconBtn} onClick={() => { if (confirm("Θέλετε να αποσυνδεθείτε;")) logout(); }}>
-                  <LogOut size={22} style={{ color: '#9b844f' }} />
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span style={{ fontSize: "0.75rem", fontWeight: "bold", color: "#9b844f" }}>
+                  {user.companyName || user.username}
+                </span>
+                <button
+                  className={styles.iconBtn}
+                  aria-label={t("logout")}
+                  title={t("logout")}
+                  onClick={() => {
+                    if (confirm(t("logoutConfirm"))) logout();
+                  }}
+                >
+                  <LogOut size={22} style={{ color: "#9b844f" }} />
                 </button>
               </div>
             ) : (
-              <button className={styles.iconBtn} onClick={() => setIsModalOpen(true)}>
+              <button className={styles.iconBtn} aria-label={t("account")} title={t("account")} onClick={() => setIsModalOpen(true)}>
                 <User size={22} />
               </button>
             )}
 
-            <button className={styles.iconBtn} onClick={() => { if (window.innerWidth > 1024) setIsCartOpen(true); }}>
+            <button className={styles.iconBtn} aria-label={t("cart")} onClick={() => cart.setCartOpen(true)}>
               <ShoppingCart size={22} />
-              {cart.length > 0 && <span className={styles.cartBadge}>{cart.reduce((acc, item) => acc + item.quantity, 0)}</span>}
+              {cart.count > 0 && <span className={styles.cartBadge}>{cart.count}</span>}
             </button>
-            
+
             <div className={styles.searchContainer} ref={searchRef}>
               <form className={styles.searchWrapper} onSubmit={handleSearch}>
-                <input 
-                    type="text" 
-                    placeholder="Αναζήτηση..." 
-                    className={styles.searchInput} 
-                    value={searchQuery} 
-                    onChange={(e) => setSearchQuery(e.target.value)} 
-                    onFocus={() => searchQuery.length >= 2 && setShowSuggestions(true)} 
+                <input
+                  type="text"
+                  placeholder={t("searchPlaceholder")}
+                  className={styles.searchInput}
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  onFocus={() => searchQuery.trim().length >= 2 && setShowSuggestions(true)}
                 />
-                <button type="submit" className={styles.searchButton}>
-                  {isLoading ? <Loader2 size={18} className={styles.spinner} /> : <Search size={18} color="white" />}
+                <button type="submit" className={styles.searchButton} aria-label={t("searchPlaceholder")}>
+                  {loading ? <Loader2 size={18} className={styles.spinner} /> : <Search size={18} color="white" />}
                 </button>
               </form>
 
-              {showSuggestions && searchQuery.length >= 2 && (
+              {showSuggestions && searchQuery.trim().length >= 2 && (
                 <div className={styles.suggestionsDropdown}>
-                  {suggestions.length > 0 ? (
+                  {results.length > 0 ? (
                     <>
-                      {suggestions.map((item) => (
-                        <Link key={item._id} href={`/product/${item.slug || ''}`} className={styles.suggestionItem} onClick={() => setShowSuggestions(false)}>
-                          <img src={item.imageUrl || '/placeholder.jpg'} alt={item.name} className={styles.suggestThumb} />
+                      {results.map((item) => (
+                        <Link
+                          key={item._id}
+                          href={`/product/${item.slug}`}
+                          className={styles.suggestionItem}
+                          onClick={() => setShowSuggestions(false)}
+                        >
+                          <img src={item.imageUrl || "/logo.png"} alt={item.title} className={styles.suggestThumb} />
                           <div className={styles.suggestInfo}>
-                            <span className={styles.suggestName}>{item.name}</span>
-                            <span className={styles.suggestPrice}>{item.price ? `${Number(item.price).toFixed(2).replace('.', ',')} €` : "--- €"}</span>
+                            <span className={styles.suggestName}>{item.title}</span>
+                            {user && (
+                              <span className={styles.suggestPrice}>{formatRange(item.priceMin, item.priceMax, locale) ?? "—"}</span>
+                            )}
                           </div>
                         </Link>
                       ))}
-                      <button className={styles.viewAllBtn} onClick={handleSearch}>Όλα τα αποτελέσματα για "{searchQuery}"</button>
+                      <button className={styles.viewAllBtn} onClick={handleSearch}>
+                        {t("viewAll", { q: searchQuery.trim() })}
+                      </button>
                     </>
-                  ) : (!isLoading && <div className={styles.noSuggest}>Κανένα αποτέλεσμα</div>)}
+                  ) : (
+                    !loading && <div className={styles.noSuggest}>{t("noResults")}</div>
+                  )}
                 </div>
               )}
             </div>
@@ -161,68 +135,155 @@ export default function Header({ initialCategories }: HeaderProps) {
         </div>
       </header>
 
-       <div className={`${styles.cartDrawer} ${isCartOpen ? styles.cartActive : ''}`}>
+      <div className={`${styles.cartDrawer} ${isCartOpen ? styles.cartActive : ""}`} aria-hidden={!isCartOpen}>
         <div className={styles.cartHeader}>
-          <h3>ΤΟ ΚΑΛΑΘΙ ΜΟΥ</h3>
-          <button onClick={() => setIsCartOpen(false)} className={styles.closeBtn}><X size={24} /></button>
+          <h3>{tCart("title")}</h3>
+          <button onClick={() => cart.setCartOpen(false)} className={styles.closeBtn} aria-label={tc("close")}>
+            <X size={24} />
+          </button>
         </div>
         <div className={styles.cartBody}>
-          {cart.length === 0 ? (
-            <div className={styles.emptyCart}><ShoppingBag size={50} strokeWidth={1} color="#ccc" /><p>Το καλάθι σας είναι άδειο</p></div>
+          {cart.removedNotice && (
+            <p style={{ fontSize: "0.75rem", color: "#d32f2f", padding: "8px 0" }}>{tCart("itemsRemoved")}</p>
+          )}
+          {cart.items.length === 0 ? (
+            <div className={styles.emptyCart}>
+              <ShoppingBag size={50} strokeWidth={1} color="#ccc" />
+              <p>{tCart("empty")}</p>
+            </div>
           ) : (
             <div className={styles.cartItemsList}>
-              {cart.map((item: any, index: number) => (
-                <div key={`${item._id}-${index}`} className={styles.cartItem}>
-                  <img src={item.imageUrl || '/placeholder.jpg'} alt={item.title} className={styles.cartThumb} />
+              {cart.items.map((item) => (
+                <div key={item.key} className={styles.cartItem}>
+                  <img src={item.imageUrl || "/logo.png"} alt="" width={60} height={60} className={styles.cartThumb} />
                   <div className={styles.cartInfo}>
-                    <h4>{item.title}</h4>
+                    <h4>
+                      {item.title}
+                      {item.variantTitle ? ` (${item.variantTitle})` : ""}
+                    </h4>
                     <div className={styles.qtyRow}>
                       <div className={styles.quantityControls}>
-                        <button onClick={() => updateQuantity(item._id, item.title, -1)} className={styles.qtyBtn}><Minus size={14} /></button>
+                        <button
+                          onClick={() => cart.setQuantity(item.productId, item.variantKey, item.quantity - 1)}
+                          className={styles.qtyBtn}
+                        >
+                          <Minus size={14} />
+                        </button>
                         <span className={styles.qtyNumber}>{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item._id, item.title, 1)} className={styles.qtyBtn}><Plus size={14} /></button>
+                        <button
+                          onClick={() => cart.setQuantity(item.productId, item.variantKey, item.quantity + 1)}
+                          className={styles.qtyBtn}
+                        >
+                          <Plus size={14} />
+                        </button>
                       </div>
-                      <span className={styles.itemPrice}>{(Number(item.price || 0) * item.quantity).toFixed(2).replace('.', ',')} €</span>
+                      {item.lineTotal != null && <span className={styles.itemPrice}>{formatPrice(item.lineTotal, locale)}</span>}
                     </div>
                   </div>
-                  <button onClick={() => removeFromCart(item._id, item.title)} className={styles.removeBtn}><Trash2 size={16} /></button>
+                  <button
+                    onClick={() => cart.removeFromCart(item.productId, item.variantKey)}
+                    className={styles.removeBtn}
+                    aria-label={tCart("remove")}
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </div>
               ))}
             </div>
           )}
         </div>
-        
-        {cart.length > 0 && (
-          <div className={styles.cartFooter}>
-            <div className={styles.totalRow}>
-              <span>ΣΥΝΟΛΟ:</span>
-              <span>{subtotal.toFixed(2).replace('.', ',')} €</span>
-            </div>
 
-            {!isCartValid && (
-              <div style={{ color: '#d32f2f', background: '#ffebee', padding: '8px', fontSize: '12px', textAlign: 'center', marginBottom: '10px', borderRadius: '4px' }}>
-                ⚠️ Ελάχιστη παραγγελία: <strong>{MIN_ORDER_AMOUNT}€</strong><br />
-                Υπολείπονται: <strong>{(MIN_ORDER_AMOUNT - subtotal).toFixed(2).replace('.', ',')}€</strong>
-              </div>
-            )}
-
-            <Link 
-              href="/checkout" 
-              onClick={(e) => !isCartValid && e.preventDefault()}
-              style={{ pointerEvents: isCartValid ? 'auto' : 'none' }}
-            >
-              <button 
-                className={styles.checkoutBtn} 
-                disabled={!isCartValid}
-                style={{ opacity: isCartValid ? 1 : 0.5, cursor: isCartValid ? 'pointer' : 'not-allowed' }}
-              >
-                ΟΛΟΚΛΗΡΩΣΗ ΑΓΟΡΑΣ
-              </button>
-            </Link>
-          </div>
-        )}
+        {cart.items.length > 0 && <CartFooter styles={styles} />}
       </div>
-      {isCartOpen && <div className={styles.overlay} onClick={() => setIsCartOpen(false)} />}
+      {isCartOpen && <div className={styles.overlay} onClick={() => cart.setCartOpen(false)} />}
     </>
+  );
+}
+
+// Υποσύνολο, ελάχιστη παραγγελία και κουμπί ολοκλήρωσης (κοινό για desktop/κινητό)
+export function CartFooter({ styles, mobile }: { styles: Record<string, string>; mobile?: boolean }) {
+  const tCart = useTranslations("Cart");
+  const locale = useLocale();
+  const { setIsModalOpen } = useAuth();
+  const cart = useCartView();
+
+  if (!cart.user) {
+    return (
+      <div className={styles.cartFooter}>
+        <p style={{ fontSize: "0.8125rem", textAlign: "center", margin: "0 0 10px", color: mobile ? "#333" : "#ddd" }}>
+          {tCart("loginToOrder")}
+        </p>
+        <button
+          className={styles.checkoutBtn}
+          style={{ width: "100%" }}
+          onClick={() => {
+            cart.setCartOpen(false);
+            setIsModalOpen(true);
+          }}
+        >
+          {tCart("checkout")}
+        </button>
+      </div>
+    );
+  }
+
+  const remaining = cart.minOrder != null && cart.subtotal != null ? cart.minOrder - cart.subtotal : 0;
+
+  return (
+    <div className={styles.cartFooter}>
+      <div className={styles.totalRow}>
+        <span>{tCart("total")}</span>
+        <span>{cart.subtotal != null ? formatPrice(cart.subtotal, locale) : <Loader2 size={16} className={styles.spinner} />}</span>
+      </div>
+
+      {cart.quote && !cart.quote.meetsMinimum && (
+        <div
+          style={{
+            color: "#d32f2f",
+            background: "#ffebee",
+            padding: "8px",
+            fontSize: "0.75rem",
+            textAlign: "center",
+            margin: "10px 0",
+            borderRadius: "4px",
+          }}
+        >
+          ⚠️ {tCart("minOrder", { amount: formatPrice(cart.minOrder, locale) })}
+          <br />
+          {tCart("remaining", { amount: formatPrice(remaining, locale) })}
+        </div>
+      )}
+
+      {mobile && (
+        <p style={{ fontSize: "0.6875rem", color: "#888", textAlign: "center", marginBottom: "10px" }}>
+          {tCart("shippingAtCheckout")}
+        </p>
+      )}
+
+      <Link
+        href="/checkout"
+        onClick={(e) => {
+          if (!cart.canCheckout) e.preventDefault();
+          else cart.setCartOpen(false);
+        }}
+        className={mobile ? styles.checkoutBtn : undefined}
+        aria-disabled={!cart.canCheckout}
+        style={{
+          pointerEvents: cart.canCheckout ? "auto" : "none",
+          opacity: cart.canCheckout ? 1 : 0.5,
+          display: "block",
+          textAlign: "center",
+          textDecoration: "none",
+        }}
+      >
+        {mobile ? (
+          tCart("checkout")
+        ) : (
+          <button className={styles.checkoutBtn} disabled={!cart.canCheckout} style={{ width: "100%" }}>
+            {tCart("checkout")}
+          </button>
+        )}
+      </Link>
+    </div>
   );
 }

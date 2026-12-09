@@ -254,7 +254,7 @@
   cursor: pointer;
   transition: bottom 0.3s ease;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .imageWrapper:hover .quickViewBtn {
@@ -265,11 +265,11 @@
   font-weight: 600;
   color: #b18e3a; /* Ένα ωραίο χρυσό/καφέ χρώμα για το range */
   margin: 10px 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .stockInfo {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #27ae60;
   display: flex;
   align-items: center;

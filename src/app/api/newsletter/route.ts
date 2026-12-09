@@ -1,38 +1,23 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  try {
-    const { email } = await request.json();
-
-    if (!email) {
-      return NextResponse.json({ error: 'Το email είναι υποχρεωτικό' }, { status: 400 });
-    }
-
-    const response = await fetch('https://api.brevo.com/v3/contacts', {
-      method: 'POST',
-      headers: {
-        'accept': 'application/json',
-        'content-type': 'application/json',
-        'api-key': process.env.BREVO_API_KEY as string,
-      },
-      body: JSON.stringify({
-        email: email,
-        updateEnabled: true,
-        // Αν έχεις το ID της λίστας σου από το Brevo, πρόσθεσέ το εδώ:
-        // listIds: [2] 
-      }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error("Brevo Error Detail:", errorData);
-      return NextResponse.json({ error: errorData.message }, { status: response.status });
-    }
-
-    return NextResponse.json({ message: 'Επιτυχής εγγραφή!' }, { status: 200 });
-
-  } catch (error) {
-    console.error("Newsletter API Error:", error);
-    return NextResponse.json({ error: 'Κάτι πήγε στραβά' }, { status: 500 });
+  if (!rateLimit(request, "newsletter", 5, 10 * 60_000)) {
+    return NextResponse.json({ error: "tooMany" }, { status: 429 });
   }
+  const body = await request.json().catch(() => null);
+  const email = typeof body?.email === "string" ? body.email.trim().slice(0, 120) : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "emailFormat" }, { status: 400 });
+  if (!process.env.BREVO_API_KEY) return NextResponse.json({ error: "notConfigured" }, { status: 500 });
+
+  const res = await fetch("https://api.brevo.com/v3/contacts", {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json", "api-key": process.env.BREVO_API_KEY },
+    body: JSON.stringify({ email, updateEnabled: true }),
+  });
+  if (!res.ok) {
+    console.error("Brevo error:", await res.text().catch(() => ""));
+    return NextResponse.json({ error: "failed" }, { status: 502 });
+  }
+  return NextResponse.json({ ok: true });
 }

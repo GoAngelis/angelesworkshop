@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Angeles Workshop – B2B eshop
 
-## Getting Started
+Next.js 16 · Sanity · Stripe · Ελληνικά / English
 
-First, run the development server:
+## Εγκατάσταση
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Αντιγράψτε το **`.env.local`** του παλιού project στη ρίζα αυτού του φακέλου. Οι μεταβλητές είναι οι ίδιες· δείτε το `.env.example`.
+2. `npm install`
+3. `npm run seed` → δημιουργεί στο Sanity τις ζώνες αποστολής, τις ρυθμίσεις καταστήματος και ένα προτεινόμενο γλωσσάριο μετάφρασης. Δεν αγγίζει προϊόντα, κατηγορίες ή πελάτες. Αν το τρέξετε ξανά, δεν αλλάζει όσα έχετε ήδη διορθώσει.
+4. `npm run dev` → http://localhost:3000 (ελληνικά), http://localhost:3000/en (αγγλικά), http://localhost:3000/studio
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Μετά την πρώτη εγκατάσταση (μία φορά)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Κάντε το dataset private:** sanity.io/manage → project → **Datasets** → `production` → **Visibility: Private**.
+  Το site διαβάζει πλέον τα πάντα από τον server με το token, οπότε δεν επηρεάζεται.
+  Χωρίς αυτό το βήμα, τα στοιχεία των πελατών και οι τιμές παραμένουν ορατά από έξω μέσω του API του Sanity.
+- **Studio → Ρυθμίσεις καταστήματος:** ελέγξτε την ελάχιστη παραγγελία, το email ειδοποιήσεων και τον κανόνα VIES.
+- **Studio → Ζώνες αποστολής:** ελέγξτε τις τιμές και τους χρόνους παράδοσης.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Πού αλλάζουν τα πράγματα
 
-## Learn More
+| Τι | Πού |
+|---|---|
+| Τιμές μεταφορικών, χώρες ανά ζώνη, δωρεάν αποστολή | Studio → Ζώνες αποστολής |
+| Ελάχιστη παραγγελία, δική μου μεταφορική, κανόνας VIES | Studio → Ρυθμίσεις καταστήματος |
+| Έγκριση πελατών | Studio → B2B Πελάτες → Αναμένουν έγκριση |
+| Παραγγελίες | Studio → Παραγγελίες → Προς επεξεργασία |
+| Αγγλικά ονόματα/περιγραφές | Σε κάθε προϊόν/κατηγορία, καρτέλα «English» |
+| Κείμενα του site (κουμπιά, footer κλπ.) | `messages/el.json`, `messages/en.json` |
 
-To learn more about Next.js, take a look at the following resources:
+## Μεταφράσεις με DeepL
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Χρειάζεται `DEEPL_API_KEY` στο `.env.local` (και στο Vercel για το κουμπί του Studio).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Μία φορά για όλα:** `npm run translate` → φτιάχνει το `translations-preview.csv` (ανοίγει στο Excel) χωρίς να αλλάξει τίποτα.
+  Αν οι μεταφράσεις είναι εντάξει: `npm run translate -- --apply`. Αν θέλετε αλλαγές σε όρους, διορθώστε το γλωσσάριο στο Studio και τρέξτε ξανά `npm run translate`.
+- **Ένα προϊόν/κατηγορία:** στο Studio, μενού «⋯» δίπλα στο Publish → **Μετάφραση στα αγγλικά (DeepL)**. Συμπληρώνει τα αγγλικά πεδία στο πρόχειρο· ελέγξτε και πατήστε Publish.
+- **Γλωσσάριο:** Studio → Ρυθμίσεις καταστήματος → Γλωσσάριο μετάφρασης.
 
-## Deploy on Vercel
+## Πώς δουλεύει ο έλεγχος ΑΦΜ / VAT
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Ελλάδα:** 9 ψηφία + έλεγχος ψηφίου ελέγχου. Ερώτημα και στο VIES, αλλά αν η επιχείρηση δεν είναι εγγεγραμμένη εκεί, η εγγραφή γίνεται δεκτή.
+- **ΕΕ:** έλεγχος μορφής ανά χώρα + ερώτημα στο **VIES** της Ευρωπαϊκής Επιτροπής. Αν το VIES απαντά «άκυρο», η εγγραφή απορρίπτεται (ρυθμίζεται). Αν το VIES δεν απαντά, γίνεται δεκτή με σημείωση ⚠️.
+- **Εκτός ΕΕ:** δεν υπάρχει δημόσιο μητρώο· γίνεται δεκτή με 🌍 για χειροκίνητο έλεγχο.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Το αποτέλεσμα (και η επωνυμία κατά VIES) φαίνεται στον πελάτη στο Studio και στο email ειδοποίησης.

@@ -1,104 +1,198 @@
 "use client";
-import { useState } from 'react';
-import { X, Loader2 } from 'lucide-react';
-import styles from './AuthModal.module.css';
-import { useAuth } from '@/context/AuthContext'; 
+
+import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { X, Loader2 } from "lucide-react";
+import styles from "./AuthModal.module.css";
+import { useAuth } from "@/context/AuthContext";
+import { countryOptions, isEuCountry } from "@/lib/countries";
+
+type VatState = { status: "idle" | "checking" | "valid" | "format_ok" | "unavailable" | "not_eu" | "invalid"; name?: string | null; errorKey?: string | null };
+
+const EMPTY = {
+  username: "",
+  password: "",
+  fullName: "",
+  companyName: "",
+  email: "",
+  phone: "",
+  afm: "",
+  country: "",
+};
 
 export default function AuthModal() {
-  // 1. ΠΡΟΣΘΗΚΗ: Τραβάμε και την checkSession από το Context
-  const { isModalOpen, setIsModalOpen, checkSession } = useAuth(); 
-  const [view, setView] = useState<'signin' | 'signup'>('signin');
+  const t = useTranslations("Auth");
+  const locale = useLocale();
+  const { isModalOpen, setIsModalOpen, onLoggedIn } = useAuth();
+  const [view, setView] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState({ text: '', type: '' });
-  const [formData, setFormData] = useState({
-    username: '', password: '', fullName: '', companyName: '', email: '', phone: '', afm: '', country: 'Ελλάδα'
-  });
+  const [message, setMessage] = useState<{ text: string; type: "success" | "error" | "" }>({ text: "", type: "" });
+  const [form, setForm] = useState({ ...EMPTY, country: locale === "el" ? "GR" : "" });
+  const [vat, setVat] = useState<VatState>({ status: "idle" });
+  const countries = useMemo(() => countryOptions(locale), [locale]);
 
-  const handleClose = () => {
-    setIsModalOpen(false); 
-    setMessage({ text: '', type: '' });
+  // Esc κλείνει το παράθυρο
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsModalOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isModalOpen, setIsModalOpen]);
+
+  if (!isModalOpen) return null;
+
+  const errorText = (key?: string | null) => {
+    const k = key && t.has(`errors.${key}`) ? key : "generic";
+    return t(`errors.${k}`);
   };
 
-  if (!isModalOpen) return null; 
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setMessage({ text: "", type: "" });
+  };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setForm((f) => ({ ...f, [name]: value }));
+    if (name === "afm" || name === "country") setVat({ status: "idle" });
+  };
+
+  // Έλεγχος ΑΦΜ/VAT μόλις ο χρήστης φύγει από το πεδίο
+  const checkVat = async () => {
+    if (!form.afm.trim() || !form.country) return;
+    setVat({ status: "checking" });
+    try {
+      const res = await fetch("/api/vat/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vat: form.afm, country: form.country }),
+      });
+      const data = await res.json();
+      setVat(res.ok ? data : { status: "idle" });
+    } catch {
+      setVat({ status: "idle" });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage({ text: '', type: '' });
-
-    const endpoint = view === 'signin' ? '/api/auth/login' : '/api/auth/signup';
+    setMessage({ text: "", type: "" });
+    const endpoint = view === "signin" ? "/api/auth/login" : "/api/auth/signup";
+    const payload =
+      view === "signin" ? { username: form.username, password: form.password } : { ...form, locale };
 
     try {
       const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
 
-      if (!res.ok) throw new Error(data.message || 'Κάτι πήγε στραβά');
-
-      if (view === 'signup') {
-        setMessage({ text: 'Η αίτηση υποβλήθηκε! Θα ειδοποιηθείτε μόλις εγκριθεί.', type: 'success' });
-        setFormData({
-          username: '', password: '', fullName: '', companyName: '', email: '', phone: '', afm: '', country: 'Ελλάδα'
-        });
+      if (view === "signup") {
+        setMessage({ text: t("signupSuccess"), type: "success" });
+        setForm({ ...EMPTY, country: form.country });
+        setVat({ status: "idle" });
       } else {
-        // 2. ΔΙΟΡΘΩΣΗ: Αντί για reload, ενημερώνουμε το Context και κλείνουμε το Modal
-        await checkSession(); // Τρέχει το fetch('/api/auth/me') και βάζει τον χρήστη στο user state
-        handleClose(); // Κλείνει το Modal ομαλά
+        setForm({ ...EMPTY, country: form.country });
+        handleClose();
+        onLoggedIn();
       }
-    } catch (err: any) {
-      setMessage({ text: err.message, type: 'error' });
+    } catch (err) {
+      setMessage({ text: errorText((err as Error).message), type: "error" });
     } finally {
       setLoading(false);
     }
   };
 
+  const vatHelp = form.country === "GR" ? t("vatHelpGr") : isEuCountry(form.country) ? t("vatHelpEu") : t("vatHelpOther");
+  const vatFeedback = (() => {
+    switch (vat.status) {
+      case "checking":
+        return { text: t("vatChecking"), color: "#aaa" };
+      case "valid":
+        return { text: vat.name ? t("vatValidName", { name: vat.name }) : t("vatValid"), color: "#8ce6c1" };
+      case "format_ok":
+        return { text: t("vatFormatOk"), color: "#8ce6c1" };
+      case "unavailable":
+        return { text: t("vatUnavailable"), color: "#e6c88c" };
+      case "not_eu":
+        return { text: t("vatNotEu"), color: "#e6c88c" };
+      case "invalid":
+        return { text: errorText(vat.errorKey), color: "#ff888a" };
+      default:
+        return { text: vatHelp, color: "#888" };
+    }
+  })();
+
   return (
     <div className={styles.overlay} onClick={handleClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <button className={styles.closeBtn} onClick={handleClose}><X size={20} /></button>
-        
-        <h2>{view === 'signin' ? 'ΣΥΝΔΕΣΗ ΧΡΗΣΤΗ' : 'ΑΙΤΗΣΗ ΕΓΓΡΑΦΗΣ B2B'}</h2>
-        
-        {message.text && (
-          <div className={`${styles.alert} ${styles[message.type]}`}>{message.text}</div>
-        )}
+      <div
+        className={styles.modal}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        style={{ maxHeight: "92vh", overflowY: "auto" }}
+      >
+        <button className={styles.closeBtn} onClick={handleClose} aria-label="Close">
+          <X size={20} />
+        </button>
+
+        <h2>{view === "signin" ? t("signinTitle") : t("signupTitle")}</h2>
+
+        {message.text && <div className={`${styles.alert} ${styles[message.type]}`}>{message.text}</div>}
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          {view === 'signin' ? (
+          {view === "signin" ? (
             <>
-              <input type="text" name="username" placeholder="Username" value={formData.username} required onChange={handleChange} />
-              <input type="password" name="password" placeholder="Κωδικός" value={formData.password} required onChange={handleChange} />
+              <input type="text" name="username" autoComplete="username" placeholder={t("usernameOrEmail")} value={form.username} required onChange={handleChange} />
+              <input type="password" name="password" autoComplete="current-password" placeholder={t("password")} value={form.password} required onChange={handleChange} />
             </>
           ) : (
-            <div className={styles.gridForm}>
-              <input type="text" name="username" placeholder="Username *" value={formData.username} required onChange={handleChange} />
-              <input type="email" name="email" placeholder="Email *" value={formData.email} required onChange={handleChange} />
-              <input type="password" name="password" placeholder="Κωδικός πρόσβασης *" value={formData.password} required onChange={handleChange} />
-              <input type="text" name="fullName" placeholder="Ονοματεπώνυμο *" value={formData.fullName} required onChange={handleChange} />
-              <input type="text" name="companyName" placeholder="Επωνυμία Εταιρείας" value={formData.companyName} onChange={handleChange} />
-              <input type="text" name="phone" placeholder="Τηλέφωνο *" value={formData.phone} required onChange={handleChange} />
-              <input type="text" name="afm" placeholder="Α.Φ.Μ. *" value={formData.afm} required onChange={handleChange} />
-              <input type="text" name="country" placeholder="Χώρα *" value={formData.country} required onChange={handleChange} />
-            </div>
+            <>
+              <div className={styles.gridForm}>
+                <input type="text" name="companyName" placeholder={t("company")} value={form.companyName} required onChange={handleChange} />
+                <input type="text" name="fullName" placeholder={t("fullName")} value={form.fullName} required onChange={handleChange} />
+                <select name="country" value={form.country} required onChange={handleChange} aria-label={t("country")}>
+                  <option value="" disabled>
+                    {t("country")}
+                  </option>
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <input type="text" name="afm" placeholder={t("vat")} value={form.afm} required onChange={handleChange} onBlur={checkVat} />
+              </div>
+              <p style={{ fontSize: "0.75rem", color: vatFeedback.color, margin: "-6px 0 0", minHeight: 16 }}>{vatFeedback.text}</p>
+              <div className={styles.gridForm}>
+                <input type="email" name="email" autoComplete="email" placeholder={t("email")} value={form.email} required onChange={handleChange} />
+                <input type="tel" name="phone" autoComplete="tel" placeholder={t("phone")} value={form.phone} required onChange={handleChange} />
+                <input type="text" name="username" autoComplete="username" placeholder={t("username")} value={form.username} required onChange={handleChange} />
+                <input type="password" name="password" autoComplete="new-password" minLength={8} placeholder={t("newPassword")} value={form.password} required onChange={handleChange} />
+              </div>
+            </>
           )}
 
-          <button type="submit" className={styles.submitBtn} disabled={loading}>
-            {loading ? <Loader2 className={styles.spinner} size={18} /> : (view === 'signin' ? 'ΕΙΣΟΔΟΣ' : 'ΥΠΟΒΟΛΗ ΑΙΤΗΣΗΣ')}
+          <button type="submit" className={styles.submitBtn} disabled={loading || vat.status === "checking"}>
+            {loading ? <Loader2 className={styles.spinner} size={18} /> : view === "signin" ? t("submitSignin") : t("submitSignup")}
           </button>
         </form>
 
         <div className={styles.switchView}>
-          {view === 'signin' ? (
-            <p>Δεν έχετε λογαριασμό; <span onClick={() => setView('signup')}>Αίτηση Εγγραφής</span></p>
+          {view === "signin" ? (
+            <p>
+              {t("noAccount")}
+              <span onClick={() => { setView("signup"); setMessage({ text: "", type: "" }); }}>{t("signupLink")}</span>
+            </p>
           ) : (
-            <p>Έχετε ήδη λογαριασμό; <span onClick={() => setView('signin')}>Σύνδεση εδώ</span></p>
+            <p>
+              {t("haveAccount")}
+              <span onClick={() => { setView("signin"); setMessage({ text: "", type: "" }); }}>{t("signinLink")}</span>
+            </p>
           )}
         </div>
       </div>

@@ -1,122 +1,139 @@
-import { defineField, defineType } from 'sanity'
+import { defineArrayMember, defineField, defineType } from "sanity";
 
+export const ORDER_STATUSES = [
+  { title: "Αναμονή πληρωμής 💳", value: "pending_payment" },
+  { title: "Πληρωμένη – προς επεξεργασία ⏳", value: "processing" },
+  { title: "Απεστάλη 🚚", value: "shipped" },
+  { title: "Παραδόθηκε ✅", value: "delivered" },
+  { title: "Ακυρώθηκε ❌", value: "cancelled" },
+];
+
+// Οι παραγγελίες δημιουργούνται από τον server τη στιγμή της πληρωμής.
+// Ό,τι αφορά ποσά είναι μόνο για ανάγνωση, για να μην αλλοιωθεί κατά λάθος.
 export const order = defineType({
-  name: 'order',
-  title: 'Παραγγελίες',
-  type: 'document',
+  name: "order",
+  title: "Παραγγελίες",
+  type: "document",
+  groups: [
+    { name: "status", title: "Κατάσταση", default: true },
+    { name: "customer", title: "Πελάτης" },
+    { name: "items", title: "Προϊόντα & ποσά" },
+  ],
   fields: [
-    // --- ΣΤΟΙΧΕΙΑ ΠΑΡΑΓΓΕΛΙΑΣ ---
     defineField({
-      name: 'orderNumber',
-      title: 'Αριθμός Παραγγελίας',
-      type: 'string',
-      readOnly: true,
+      name: "status",
+      title: "Κατάσταση Παραγγελίας",
+      type: "string",
+      group: "status",
+      options: { list: ORDER_STATUSES, layout: "radio" },
+      initialValue: "pending_payment",
     }),
     defineField({
-      name: 'orderDate',
-      title: 'Ημερομηνία Παραγγελίας',
-      type: 'datetime',
-      initialValue: () => new Date().toISOString(),
-      readOnly: true,
+      name: "trackingNumber",
+      title: "Αριθμός Αποστολής (Tracking)",
+      type: "string",
+      group: "status",
     }),
+    defineField({ name: "orderNumber", title: "Αριθμός Παραγγελίας", type: "string", group: "status", readOnly: true }),
+    defineField({ name: "orderDate", title: "Ημερομηνία Παραγγελίας", type: "datetime", group: "status", readOnly: true }),
+    defineField({ name: "paidAt", title: "Πληρώθηκε στις", type: "datetime", group: "status", readOnly: true }),
+    defineField({ name: "notes", title: "Σημειώσεις Παραγγελίας", type: "text", group: "status" }),
 
-    // --- ΣΤΟΙΧΕΙΑ ΠΕΛΑΤΗ ---
+    // ---------- Πελάτης ----------
     defineField({
-      name: 'customerName',
-      title: 'Ονοματεπώνυμο Πελάτη',
-      type: 'string',
+      name: "customer",
+      title: "Λογαριασμός πελάτη",
+      type: "reference",
+      to: [{ type: "user" }],
+      group: "customer",
+      readOnly: true,
+      weak: true,
     }),
+    defineField({ name: "customerName", title: "Ονοματεπώνυμο Πελάτη", type: "string", group: "customer" }),
+    defineField({ name: "companyName", title: "Επωνυμία", type: "string", group: "customer" }),
+    defineField({ name: "afm", title: "ΑΦΜ / VAT", type: "string", group: "customer" }),
+    defineField({ name: "email", title: "Email", type: "string", group: "customer" }),
+    defineField({ name: "phone", title: "Τηλέφωνο", type: "string", group: "customer" }),
     defineField({
-      name: 'email',
-      title: 'Email',
-      type: 'string',
-    }),
-    defineField({
-      name: 'phone',
-      title: 'Τηλέφωνο',
-      type: 'string',
-    }),
-
-    // --- ΔΙΕΥΘΥΝΣΗ ΑΠΟΣΤΟΛΗΣ ---
-    defineField({
-      name: 'shippingAddress',
-      title: 'Διεύθυνση Αποστολής',
-      type: 'object',
+      name: "shippingAddress",
+      title: "Διεύθυνση Αποστολής",
+      type: "object",
+      group: "customer",
       fields: [
-        { name: 'street', title: 'Οδός & Αριθμός', type: 'string' },
-        { name: 'city', title: 'Πόλη', type: 'string' },
-        { name: 'zipCode', title: 'Τ.Κ.', type: 'string' },
-        { name: 'country', title: 'Χώρα', type: 'string', initialValue: 'Ελλάδα' },
-      ]
+        { name: "street", title: "Οδός & Αριθμός", type: "string" },
+        { name: "city", title: "Πόλη", type: "string" },
+        { name: "zipCode", title: "Τ.Κ.", type: "string" },
+        { name: "country", title: "Χώρα", type: "string" },
+        { name: "countryCode", title: "Κωδικός χώρας", type: "string" },
+      ],
     }),
+    defineField({ name: "locale", title: "Γλώσσα", type: "string", group: "customer", readOnly: true }),
 
-    // --- ΠΡΟΪΟΝΤΑ ---
+    // ---------- Προϊόντα ----------
     defineField({
-      name: 'items',
-      title: 'Προϊόντα Παραγγελίας',
-      type: 'array',
-      of: [{
-        type: 'object',
-        fields: [
-          { name: 'productName', title: 'Προϊόν', type: 'string' },
-          { name: 'sku', title: 'SKU', type: 'string' },
-          { name: 'quantity', title: 'Ποσότητα', type: 'number' },
-          { name: 'price', title: 'Τιμή Μονάδας', type: 'number' },
-        ]
-      }]
+      name: "items",
+      title: "Προϊόντα Παραγγελίας",
+      type: "array",
+      group: "items",
+      readOnly: true,
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "orderItem",
+          fields: [
+            { name: "productName", title: "Προϊόν", type: "string" },
+            { name: "variantTitle", title: "Παραλλαγή", type: "string" },
+            { name: "sku", title: "SKU", type: "string" },
+            { name: "quantity", title: "Ποσότητα", type: "number" },
+            { name: "price", title: "Τιμή Μονάδας", type: "number" },
+            { name: "lineTotal", title: "Σύνολο γραμμής", type: "number" },
+            { name: "product", title: "Προϊόν (σύνδεσμος)", type: "reference", to: [{ type: "product" }], weak: true },
+          ],
+          preview: {
+            select: { name: "productName", variant: "variantTitle", qty: "quantity", total: "lineTotal", sku: "sku" },
+            prepare: ({ name, variant, qty, total, sku }) => ({
+              title: `${qty} × ${name}${variant ? ` (${variant})` : ""}`,
+              subtitle: `${sku ?? ""} · ${Number(total ?? 0).toFixed(2)} €`,
+            }),
+          },
+        }),
+      ],
     }),
-
-    // --- ΟΙΚΟΝΟΜΙΚΑ & ΚΑΤΑΣΤΑΣΗ ---
+    defineField({ name: "subtotal", title: "Αξία προϊόντων (€)", type: "number", group: "items", readOnly: true }),
+    defineField({ name: "shippingCost", title: "Μεταφορικά (€)", type: "number", group: "items", readOnly: true }),
     defineField({
-      name: 'totalPrice',
-      title: 'Συνολικό Ποσό (€)',
-      type: 'number',
-    }),
-    defineField({
-      name: 'status',
-      title: 'Κατάσταση Παραγγελίας',
-      type: 'string',
+      name: "shippingMethod",
+      title: "Τρόπος αποστολής",
+      type: "string",
+      group: "items",
+      readOnly: true,
       options: {
         list: [
-          { title: 'Σε επεξεργασία ⏳', value: 'processing' },
-          { title: 'Απεστάλη 🚚', value: 'shipped' },
-          { title: 'Παραδόθηκε ✅', value: 'delivered' },
-          { title: 'Ακυρώθηκε ❌', value: 'cancelled' },
+          { title: "Με τη δική μας αποστολή", value: "standard" },
+          { title: "Με courier του πελάτη", value: "own_courier" },
         ],
-        layout: 'radio'
       },
-      initialValue: 'processing'
     }),
-    defineField({
-      name: 'trackingNumber',
-      title: 'Αριθμός Αποστολής (Tracking)',
-      type: 'string',
-      description: 'Εισάγετε τον κωδικό της μεταφορικής μόλις γίνει η αποστολή.'
-    }),
-    defineField({
-      name: 'notes',
-      title: 'Σημειώσεις Παραγγελίας',
-      type: 'text',
-      description: 'Προαιρετικές σημειώσεις από τον πελάτη ή για εσωτερική χρήση.'
-    })
+    defineField({ name: "shippingZone", title: "Ζώνη αποστολής", type: "string", group: "items", readOnly: true }),
+    defineField({ name: "totalWeight", title: "Συνολικό βάρος (gr)", type: "number", group: "items", readOnly: true }),
+    defineField({ name: "totalPrice", title: "Συνολικό Ποσό (€)", type: "number", group: "items", readOnly: true }),
+    defineField({ name: "paymentIntentId", title: "Stripe Payment ID", type: "string", group: "items", readOnly: true }),
   ],
+  orderings: [{ title: "Νεότερες πρώτα", name: "dateDesc", by: [{ field: "orderDate", direction: "desc" }] }],
   preview: {
-    select: {
-      title: 'customerName',
-      subtitle: 'orderNumber',
-      status: 'status'
-    },
-    prepare({ title, subtitle, status }) {
-      const statusMap: Record<string, string> = {
-        processing: '⏳',
-        shipped: '🚚',
-        delivered: '✅',
-        cancelled: '❌'
-      }
+    select: { name: "customerName", company: "companyName", number: "orderNumber", status: "status", total: "totalPrice" },
+    prepare: ({ name, company, number, status, total }) => {
+      const icon: Record<string, string> = {
+        pending_payment: "💳",
+        processing: "⏳",
+        shipped: "🚚",
+        delivered: "✅",
+        cancelled: "❌",
+      };
       return {
-        title: `${title} ${statusMap[status] || ''}`,
-        subtitle: `#${subtitle}`
-      }
-    }
-  }
-})
+        title: `${icon[status] ?? ""} ${company || name || "—"}`,
+        subtitle: `#${number ?? ""} · ${Number(total ?? 0).toFixed(2)} €`,
+      };
+    },
+  },
+});

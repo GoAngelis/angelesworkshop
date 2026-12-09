@@ -46,3 +46,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Αρχεία της μαζικής μετάφρασης
+translations-cache.json
+translations-preview.csv
+
+# Αντίγραφα ασφαλείας του Sanity (περιέχουν στοιχεία πελατών)
+*.tar.gz

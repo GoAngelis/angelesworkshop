@@ -1,15 +1,24 @@
-import { createClient } from 'next-sanity'
+import "server-only";
+import { createClient } from "next-sanity";
+import { apiVersion, dataset, projectId } from "../env";
 
-const projectId = 'wj3g4ei8'
-const dataset = 'production'
-const apiVersion = '2026-05-21'
+// Ο μοναδικός client του site. Τρέχει ΜΟΝΟ στον server (το "server-only"
+// σπάει το build αν κάποιος τον εισάγει σε client component), με το token
+// του .env.local. Έτσι το dataset μπορεί να γίνει private και τα στοιχεία
+// των πελατών και οι τιμές χονδρικής δεν είναι προσβάσιμα από έξω.
+const token = process.env.SANITY_API_WRITE_TOKEN;
 
-export const client = createClient({
+export const sanity = createClient({
   projectId,
   dataset,
   apiVersion,
   useCdn: false,
-  // Χρησιμοποιεί το token ΜΟΝΟ στον server του Next.js. 
-  // Μέσα στο Studio (browser) το αφήνει κενό για να παίρνει τα Admin δικαιώματά σου!
-  token: typeof window === 'undefined' ? process.env.SANITY_API_WRITE_TOKEN : undefined,
-})
+  token,
+  perspective: "published",
+});
+
+export function assertWriteToken() {
+  if (!token) {
+    throw new Error("Λείπει το SANITY_API_WRITE_TOKEN από το .env.local");
+  }
+}

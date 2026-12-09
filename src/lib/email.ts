@@ -42,11 +42,11 @@ export function button(href: string, label: string): string {
   return `<div style="text-align:center;margin-top:28px"><a href="${esc(href)}" style="display:inline-block;padding:12px 24px;background:#4a0304;color:#9b844f;border:1px solid #9b844f;text-decoration:none;font-weight:bold;border-radius:4px">${esc(label)}</a></div>`;
 }
 
-async function send(to: string, subject: string, html: string, from = FROM_DEFAULT) {
+async function send(to: string, subject: string, html: string, from = FROM_DEFAULT, replyTo?: string) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return;
   try {
-    const { error } = await new Resend(key).emails.send({ from, to: [to], subject, html });
+    const { error } = await new Resend(key).emails.send({ from, to: [to], subject, html, ...(replyTo ? { replyTo } : {}) });
     if (error) console.error("Resend error:", error);
   } catch (err) {
     console.error("Email error:", err);
@@ -63,8 +63,10 @@ export async function notifyShop(subject: string, html: string) {
 export const canEmailCustomers = () => !!process.env.RESEND_FROM && !!process.env.RESEND_API_KEY;
 
 /** Email προς τον πελάτη: μόνο αν έχει οριστεί RESEND_FROM με επιβεβαιωμένο domain */
+// Οι απαντήσεις του πελάτη πηγαίνουν στο email ειδοποιήσεων του καταστήματος (π.χ. το Gmail σας)
 export async function emailCustomer(to: string | null | undefined, subject: string, html: string) {
   const from = process.env.RESEND_FROM;
   if (!from || !to) return;
-  await send(to, subject, html, from);
+  const { notificationEmail } = await getShopSettings();
+  await send(to, subject, html, from, notificationEmail);
 }

@@ -9,6 +9,7 @@ import { structure } from "./src/sanity/structure";
 import { apiVersion, dataset, projectId } from "./src/sanity/env";
 import { DuplicateProductAction } from "./src/sanity/actions/duplicateProduct";
 import { TranslateAction } from "./src/sanity/actions/translate";
+import { withApprovalEmail } from "./src/sanity/actions/approvalEmail";
 import { SHOP_SETTINGS_ID } from "./src/sanity/schemaTypes/shopSettings";
 
 const singletonTypes = new Set(["shopSettings"]);
@@ -32,6 +33,7 @@ export default defineConfig({
       }
       if (context.schemaType === "product") return [...prev, TranslateAction, DuplicateProductAction];
       if (context.schemaType === "category") return [...prev, TranslateAction];
+      if (context.schemaType === "user") return prev.map((a) => (a.action === "publish" ? withApprovalEmail(a) : a));
       return prev;
     },
   },

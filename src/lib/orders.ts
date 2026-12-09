@@ -162,8 +162,13 @@ export async function finalizeOrder(paymentIntentId: string, userId: string | nu
 async function sendOrderEmails(order: StoredOrder) {
   const money = (n: number) => `${Number(n ?? 0).toFixed(2)} €`;
   const a = order.shippingAddress ?? {};
-  const itemsHtml = `<table style="width:100%;border-collapse:collapse;margin-top:15px;font-size:14px">
-    <tr style="background:#f5f1e8"><th align="left" style="padding:6px">Προϊόν</th><th align="left">SKU</th><th>Τεμ.</th><th align="right" style="padding:6px">Σύνολο</th></tr>
+  // Πίνακας προϊόντων και σύνολα, στη γλώσσα του παραλήπτη
+  const tables = (en: boolean) => {
+    const L = en
+      ? { product: "Product", qty: "Qty", total: "Total", subtotal: "Products", shipping: "Shipping", own: "Your own courier", grand: "TOTAL" }
+      : { product: "Προϊόν", qty: "Τεμ.", total: "Σύνολο", subtotal: "Αξία προϊόντων", shipping: "Μεταφορικά", own: "Courier του πελάτη", grand: "ΣΥΝΟΛΟ" };
+    const items = `<table style="width:100%;border-collapse:collapse;margin-top:15px;font-size:14px">
+    <tr style="background:#f5f1e8"><th align="left" style="padding:6px">${L.product}</th><th align="left">SKU</th><th>${L.qty}</th><th align="right" style="padding:6px">${L.total}</th></tr>
     ${(order.items ?? [])
       .map(
         (i) =>
@@ -171,11 +176,13 @@ async function sendOrderEmails(order: StoredOrder) {
       )
       .join("")}
   </table>`;
-  const totals = rowsTable([
-    ["Αξία προϊόντων", money(order.subtotal)],
-    ["Μεταφορικά", order.shippingMethod === "own_courier" ? "Courier του πελάτη" : money(order.shippingCost)],
-    ["ΣΥΝΟΛΟ", money(order.totalPrice)],
-  ]);
+    const totals = rowsTable([
+      [L.subtotal, money(order.subtotal)],
+      [L.shipping, order.shippingMethod === "own_courier" ? L.own : money(order.shippingCost)],
+      [L.grand, money(order.totalPrice)],
+    ]);
+    return items + totals;
+  };
 
   await notifyShop(
     `🛒 Νέα παραγγελία ${order.orderNumber} – ${order.companyName || order.customerName} – ${money(order.totalPrice)}`,
@@ -190,8 +197,7 @@ async function sendOrderEmails(order: StoredOrder) {
         ["Διεύθυνση", [a.street, a.zipCode, a.city, a.country].filter(Boolean).join(", ")],
         ["Σημειώσεις", order.notes],
       ]) +
-        itemsHtml +
-        totals +
+        tables(false) +
         button(`${siteUrl()}/studio/structure/order;${order._id}`, "ΑΝΟΙΓΜΑ ΣΤΟ STUDIO"),
     ),
   );
@@ -206,7 +212,7 @@ async function sendOrderEmails(order: StoredOrder) {
         en
           ? "We have received your payment and will start preparing your order. You will receive the tracking number as soon as it ships."
           : "Λάβαμε την πληρωμή σας και ξεκινάμε την προετοιμασία της παραγγελίας. Θα λάβετε τον αριθμό αποστολής μόλις αποσταλεί."
-      }</p>${itemsHtml}${totals}`,
+      }</p>${tables(en)}${button(`${siteUrl()}${en ? "/en" : ""}/account`, en ? "MY ORDERS" : "ΟΙ ΠΑΡΑΓΓΕΛΙΕΣ ΜΟΥ")}`,
     ),
   );
 }

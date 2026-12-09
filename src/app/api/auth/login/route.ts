@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
+import { checkPassword } from "@/lib/password";
 import { sanity } from "@/sanity/lib/client";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { rateLimit } from "@/lib/rate-limit";
@@ -15,16 +15,16 @@ export async function POST(request: Request) {
   if (!login || !password) return NextResponse.json({ error: "required" }, { status: 400 });
 
   // Σύνδεση με username ή email
-  const user = await sanity.fetch<{ _id: string; password?: string; isApproved?: boolean } | null>(
-    `*[_type == "user" && (lower(username) == lower($login) || lower(email) == lower($login))][0]{_id, password, isApproved}`,
+  const user = await sanity.fetch<{ _id: string; password?: string; isApproved?: boolean; sessionVersion?: number } | null>(
+    `*[_type == "user" && (lower(username) == lower($login) || lower(email) == lower($login))][0]{_id, password, isApproved, sessionVersion}`,
     { login },
   );
 
-  const ok = !!user?.password && (await bcrypt.compare(password, user.password));
+  const ok = await checkPassword(password, user?.password);
   if (!user || !ok) return NextResponse.json({ error: "wrongCredentials" }, { status: 401 });
   if (user.isApproved !== true) return NextResponse.json({ error: "pendingApproval" }, { status: 403 });
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, createSessionToken(user._id), sessionCookieOptions);
+  res.cookies.set(SESSION_COOKIE, createSessionToken(user._id, user.sessionVersion ?? 0), sessionCookieOptions);
   return res;
 }

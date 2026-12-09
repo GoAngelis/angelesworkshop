@@ -58,9 +58,14 @@ export default function Header() {
 
             {user ? (
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "0.75rem", fontWeight: "bold", color: "#9b844f" }}>
+                <Link
+                  href="/account"
+                  title={t("myAccount")}
+                  style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.75rem", fontWeight: "bold", color: "#9b844f", textDecoration: "none" }}
+                >
+                  <User size={20} />
                   {user.companyName || user.username}
-                </span>
+                </Link>
                 <button
                   className={styles.iconBtn}
                   aria-label={t("logout")}

@@ -22,7 +22,8 @@
     "logout": "Sign out",
     "logoutConfirm": "Do you want to sign out?",
     "cart": "Cart",
-    "menu": "Menu"
+    "menu": "Menu",
+    "myAccount": "My account"
   },
   "Cart": {
     "title": "MY CART",
@@ -165,7 +166,12 @@
       "country": "Please choose a country.",
       "tooMany": "Too many attempts. Please try again in a few minutes.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "RESET PASSWORD",
+    "forgotIntro": "Enter the email or username of your account. We will send you a link to set a new password.",
+    "forgotSubmit": "SEND LINK",
+    "forgotSent": "If an account exists with these details, you will shortly receive an email with instructions. Please also check your spam folder."
   },
   "Checkout": {
     "back": "Back",
@@ -217,5 +223,53 @@
     "accept": "Accept",
     "decline": "No",
     "privacy": "Privacy Policy"
+  },
+  "Account": {
+    "title": "My account",
+    "loginRequired": "Sign in to see your account and orders.",
+    "orders": "My orders",
+    "noOrders": "You have not placed any orders yet.",
+    "tracking": "Tracking number",
+    "product": "Product",
+    "qty": "Qty",
+    "unitPrice": "Price",
+    "lineTotal": "Total",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "ownCourier": "Your own courier",
+    "total": "Total",
+    "details": "Business details",
+    "company": "Company",
+    "vat": "VAT number",
+    "name": "Contact",
+    "phone": "Phone",
+    "country": "Country",
+    "changeDetails": "To change your details, please contact us:",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password (min. 8 characters)",
+    "confirmPassword": "Confirm new password",
+    "savePassword": "SAVE",
+    "passwordChanged": "Your password has been changed.",
+    "passwordsDontMatch": "The two passwords do not match.",
+    "wrongPassword": "The current password is not correct.",
+    "otherDevicesNote": "After the change, you will be signed out on all other devices.",
+    "logout": "SIGN OUT",
+    "status": {
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
+  "Reset": {
+    "title": "New password",
+    "intro": "Set the new password for your account.",
+    "newPassword": "New password (min. 8 characters)",
+    "confirmPassword": "Confirm new password",
+    "save": "SAVE PASSWORD",
+    "dontMatch": "The two passwords do not match.",
+    "invalidLink": "This link is invalid or has expired (valid for 1 hour). Request a new one via “Forgot your password?”.",
+    "done": "Your password has been changed. You can now sign in."
   }
 }

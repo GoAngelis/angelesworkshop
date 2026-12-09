@@ -59,6 +59,9 @@ export async function notifyShop(subject: string, html: string) {
   await send(notificationEmail, subject, html);
 }
 
+/** Μπορεί το site να στείλει email απευθείας σε πελάτες; (χρειάζεται RESEND_FROM με επιβεβαιωμένο domain) */
+export const canEmailCustomers = () => !!process.env.RESEND_FROM && !!process.env.RESEND_API_KEY;
+
 /** Email προς τον πελάτη: μόνο αν έχει οριστεί RESEND_FROM με επιβεβαιωμένο domain */
 export async function emailCustomer(to: string | null | undefined, subject: string, html: string) {
   const from = process.env.RESEND_FROM;

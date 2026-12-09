@@ -24,7 +24,7 @@ export default function AuthModal() {
   const t = useTranslations("Auth");
   const locale = useLocale();
   const { isModalOpen, setIsModalOpen, onLoggedIn } = useAuth();
-  const [view, setView] = useState<"signin" | "signup">("signin");
+  const [view, setView] = useState<"signin" | "signup" | "forgot">("signin");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" | "" }>({ text: "", type: "" });
   const [form, setForm] = useState({ ...EMPTY, country: locale === "el" ? "GR" : "" });
@@ -78,9 +78,13 @@ export default function AuthModal() {
     e.preventDefault();
     setLoading(true);
     setMessage({ text: "", type: "" });
-    const endpoint = view === "signin" ? "/api/auth/login" : "/api/auth/signup";
+    const endpoint = { signin: "/api/auth/login", signup: "/api/auth/signup", forgot: "/api/auth/forgot" }[view];
     const payload =
-      view === "signin" ? { username: form.username, password: form.password } : { ...form, locale };
+      view === "signin"
+        ? { username: form.username, password: form.password }
+        : view === "forgot"
+          ? { email: form.email, locale }
+          : { ...form, locale };
 
     try {
       const res = await fetch(endpoint, {
@@ -91,7 +95,9 @@ export default function AuthModal() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error);
 
-      if (view === "signup") {
+      if (view === "forgot") {
+        setMessage({ text: t("forgotSent"), type: "success" });
+      } else if (view === "signup") {
         setMessage({ text: t("signupSuccess"), type: "success" });
         setForm({ ...EMPTY, country: form.country });
         setVat({ status: "idle" });
@@ -140,12 +146,17 @@ export default function AuthModal() {
           <X size={20} />
         </button>
 
-        <h2>{view === "signin" ? t("signinTitle") : t("signupTitle")}</h2>
+        <h2>{view === "signin" ? t("signinTitle") : view === "forgot" ? t("forgotTitle") : t("signupTitle")}</h2>
 
         {message.text && <div className={`${styles.alert} ${styles[message.type]}`}>{message.text}</div>}
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          {view === "signin" ? (
+          {view === "forgot" ? (
+            <>
+              <p style={{ fontSize: "0.85rem", color: "#bbb", margin: 0, lineHeight: 1.5 }}>{t("forgotIntro")}</p>
+              <input type="text" name="email" autoComplete="email" placeholder={t("usernameOrEmail")} value={form.email} required onChange={handleChange} />
+            </>
+          ) : view === "signin" ? (
             <>
               <input type="text" name="username" autoComplete="username" placeholder={t("usernameOrEmail")} value={form.username} required onChange={handleChange} />
               <input type="password" name="password" autoComplete="current-password" placeholder={t("password")} value={form.password} required onChange={handleChange} />
@@ -178,12 +189,33 @@ export default function AuthModal() {
           )}
 
           <button type="submit" className={styles.submitBtn} disabled={loading || vat.status === "checking"}>
-            {loading ? <Loader2 className={styles.spinner} size={18} /> : view === "signin" ? t("submitSignin") : t("submitSignup")}
+            {loading ? (
+              <Loader2 className={styles.spinner} size={18} />
+            ) : view === "signin" ? (
+              t("submitSignin")
+            ) : view === "forgot" ? (
+              t("forgotSubmit")
+            ) : (
+              t("submitSignup")
+            )}
           </button>
         </form>
 
         <div className={styles.switchView}>
-          {view === "signin" ? (
+          {view === "signin" && (
+            <p style={{ marginBottom: 10 }}>
+              <span onClick={() => { setView("forgot"); setMessage({ text: "", type: "" }); }} style={{ marginLeft: 0 }}>
+                {t("forgotLink")}
+              </span>
+            </p>
+          )}
+          {view === "forgot" ? (
+            <p>
+              <span onClick={() => { setView("signin"); setMessage({ text: "", type: "" }); }} style={{ marginLeft: 0 }}>
+                ← {t("signinLink")}
+              </span>
+            </p>
+          ) : view === "signin" ? (
             <p>
               {t("noAccount")}
               <span onClick={() => { setView("signup"); setMessage({ text: "", type: "" }); }}>{t("signupLink")}</span>

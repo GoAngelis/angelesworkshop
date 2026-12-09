@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Menu, X, ShoppingCart, ShoppingBag, Trash2, Plus, Minus, Search, Loader2, User, LogOut } from "lucide-react";
+import { Menu, X, ShoppingCart, ShoppingBag, Trash2, Plus, Minus, Search, Loader2, User } from "lucide-react";
 import styles from "./MobileNavbar.module.css";
 import logoImg from "../../../public/logo.png";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -30,7 +30,7 @@ export default function MobileNavbar({ categories }: { categories: MenuCategory[
   const [searchQuery, setSearchQuery] = useState("");
   const { results, loading } = useSearchSuggestions(searchQuery);
 
-  const { setIsModalOpen, user, logout } = useAuth();
+  const { setIsModalOpen, user } = useAuth();
   const cart = useCartView();
   const isCartOpen = cart.isCartOpen && !isDesktop;
 
@@ -43,11 +43,8 @@ export default function MobileNavbar({ categories }: { categories: MenuCategory[
 
   const handleAccount = () => {
     closeAll();
-    if (user) {
-      if (confirm(t("logoutConfirm"))) logout();
-    } else {
-      setIsModalOpen(true);
-    }
+    if (user) router.push("/account");
+    else setIsModalOpen(true);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -96,10 +93,10 @@ export default function MobileNavbar({ categories }: { categories: MenuCategory[
           <button
             className={styles.iconBtn}
             onClick={handleAccount}
-            aria-label={user ? t("logout") : t("account")}
+            aria-label={user ? t("myAccount") : t("account")}
             style={{ color: user ? "#9b844f" : "inherit" }}
           >
-            {user ? <LogOut size={22} /> : <User size={22} />}
+            <User size={22} />
           </button>
 
           <button

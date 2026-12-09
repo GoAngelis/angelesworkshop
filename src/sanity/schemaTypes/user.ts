@@ -52,6 +52,17 @@ export const user = defineType({
       hidden: true,
       readOnly: true,
     }),
+    // Κρυφά: επαναφορά κωδικού και ακύρωση παλιών συνδέσεων
+    defineField({ name: "resetTokenHash", type: "string", hidden: true, readOnly: true }),
+    defineField({ name: "resetTokenExpires", type: "datetime", hidden: true, readOnly: true }),
+    defineField({ name: "sessionVersion", type: "number", hidden: true, readOnly: true }),
+    defineField({
+      name: "passwordChangedAt",
+      title: "Τελευταία αλλαγή κωδικού",
+      type: "datetime",
+      group: "account",
+      readOnly: true,
+    }),
     defineField({
       name: "vatCheck",
       title: "Αποτέλεσμα ελέγχου",

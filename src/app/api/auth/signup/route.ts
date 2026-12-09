@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "@/lib/password";
 import { assertWriteToken, sanity } from "@/sanity/lib/client";
 import { countryName, isCountryCode, isEuCountry } from "@/lib/countries";
 import { verifyVat } from "@/lib/vat";
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     countryCode,
     country: countryName(countryCode, "el"),
     locale,
-    password: await bcrypt.hash(password, 12),
+    password: await hashPassword(password),
     isApproved: false,
     vatCheck: {
       status: vat.status,

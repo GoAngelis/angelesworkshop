@@ -28,8 +28,9 @@ export interface SessionUser {
   countryCode: string | null;
 }
 
-export function createSessionToken(userId: string): string {
-  return jwt.sign({ sub: userId }, secret(), { expiresIn: MAX_AGE });
+/** @param version ο μετρητής sessionVersion του πελάτη (αυξάνεται σε κάθε αλλαγή κωδικού) */
+export function createSessionToken(userId: string, version = 0): string {
+  return jwt.sign({ sub: userId, v: version }, secret(), { expiresIn: MAX_AGE });
 }
 
 export const sessionCookieOptions = {
@@ -59,20 +60,26 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   }
 
   let userId: string;
+  let version = 0;
   try {
     const payload = jwt.verify(token, key) as jwt.JwtPayload;
     // Συμβατότητα με τα cookies του παλιού site ({ userId })
     userId = (payload.sub as string) || (payload.userId as string);
+    version = Number(payload.v ?? 0);
     if (!userId) return null;
   } catch {
     return null;
   }
 
-  const user = await sanity.fetch<(SessionUser & { isApproved?: boolean; country?: string }) | null>(
-    `*[_type == "user" && _id == $id][0]{_id, username, fullName, companyName, email, phone, afm, countryCode, country, isApproved}`,
+  const user = await sanity.fetch<
+    (SessionUser & { isApproved?: boolean; country?: string; sessionVersion?: number }) | null
+  >(
+    `*[_type == "user" && _id == $id][0]{_id, username, fullName, companyName, email, phone, afm, countryCode, country, isApproved, sessionVersion}`,
     { id: userId },
   );
   if (!user || user.isApproved !== true) return null;
+  // Μετά από αλλαγή/επαναφορά κωδικού ο μετρητής αυξάνεται και οι παλιές συνδέσεις δεν ισχύουν
+  if (version !== (user.sessionVersion ?? 0)) return null;
 
   return {
     _id: user._id,
